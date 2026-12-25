@@ -18,9 +18,18 @@ export function useLiveGame() {
   const [connection, setConnection] = useState<Connection>('connecting')
 
   const gameIdRef = useRef<string | null>(null)
+  const setupTriedRef = useRef(false)
 
   const refresh = useCallback(async () => {
-    const { data: g, error: gErr } = await supabase.from('games').select('*').eq('is_current', true).maybeSingle()
+    let { data: g, error: gErr } = await supabase.from('games').select('*').eq('is_current', true).maybeSingle()
+    if (gErr && !setupTriedRef.current && /schema cache|does not exist|PGRST205|42P01/i.test(`${gErr.code ?? ''} ${gErr.message}`)) {
+      // Primera visita a una base nueva: el servidor crea las tablas del bingo.
+      setupTriedRef.current = true
+      try {
+        await fetch('/api/admin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'health' }) })
+      } catch { /* sin conexión */ }
+      ;({ data: g, error: gErr } = await supabase.from('games').select('*').eq('is_current', true).maybeSingle())
+    }
     if (gErr) {
       setLoadError(gErr.message)
       setLoading(false)

@@ -126,6 +126,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const action = typeof body?.action === 'string' ? body.action : ''
   const key = signingKey(cfg.password, cfg.serviceKey)
 
+  // Sin contraseña: solo revisa que existan las tablas y, si faltan, las crea.
+  // Es seguro repetirlo y no devuelve ningún dato.
+  if (action === 'health') {
+    const db = createClient(cfg.url, cfg.serviceKey, { auth: { persistSession: false, autoRefreshToken: false } })
+    try {
+      return res.status(200).json({ setup: await ensureSchema(db) })
+    } catch (err) {
+      console.error('[admin] health error:', err)
+      return res.status(500).json({ error: 'setup_failed' })
+    }
+  }
+
   if (action === 'login') {
     const password = typeof body?.password === 'string' ? body.password : ''
     if (!password || !samePassword(password, cfg.password)) {
