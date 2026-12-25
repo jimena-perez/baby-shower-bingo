@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 
 type Props = {
   open: boolean
@@ -23,7 +24,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel
   }, [open, onCancel])
 
   if (!open) return null
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-cocoa/30 p-4 backdrop-blur-[2px] sm:items-center" role="dialog" aria-modal="true" aria-labelledby="dlg-title" onClick={onCancel}>
       <div className="card-surface w-full max-w-sm animate-pop bg-white p-6 text-center" onClick={(e) => e.stopPropagation()}>
         <h2 id="dlg-title" className="font-display text-2xl font-bold text-cocoa">{title}</h2>
@@ -35,6 +36,7 @@ export function ConfirmDialog({ open, title, children, confirmLabel, cancelLabel
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

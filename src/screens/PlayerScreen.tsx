@@ -5,12 +5,12 @@ import { usePlayer, type SaveState } from '../hooks/usePlayer'
 import { BALL_STYLES, FREE_INDEX, LETTERS, TOTAL_NUMBERS, formatBall, letterFor } from '../lib/bingo'
 import { friendlyError, type Game, type Player } from '../lib/supabase'
 import { formatRecovery, getRecoveryCode, getSavedName } from '../lib/session'
-import { go } from '../lib/router'
 import { Ball } from '../components/Ball'
 import { NumberBoard } from '../components/NumberBoard'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ConnectionBadge, GameStatusPill, OfflineBanner, Spinner } from '../components/StatusBits'
 import { BowIcon, Duck, Heart, Teddy } from '../components/Decorations'
+import { BackBar } from '../components/BackBar'
 
 export function PlayerScreen() {
   const live = useLiveGame()
@@ -37,7 +37,12 @@ export function PlayerScreen() {
 }
 
 function Centered({ children }: { children: ReactNode }) {
-  return <div className="mx-auto mt-20 max-w-md card-surface p-8 text-center">{children}</div>
+  return (
+    <div className="mx-auto max-w-md">
+      <BackBar />
+      <div className="mt-12 card-surface p-8 text-center">{children}</div>
+    </div>
+  )
 }
 
 /* ---------------------------------------------------------------- */
@@ -76,8 +81,8 @@ function JoinForm({ game, onJoin, onRecover }: { game: Game; onJoin: (name: stri
   }
 
   return (
-    <div className="mx-auto mt-6 max-w-md sm:mt-14">
-      <button onClick={() => go('home')} className="mb-4 text-sm font-bold text-rose-500 hover:underline">← Volver</button>
+    <div className="mx-auto max-w-md">
+      <BackBar />
       <form onSubmit={submit} className="card-surface animate-fade-up p-7 text-center">
         <Duck size={78} className="mx-auto" />
         <h1 className="mt-2 font-display text-3xl font-bold">¡Bienvenida, bienvenido!</h1>
@@ -179,6 +184,7 @@ function PlayerGame({ live, pl, player }: { live: LiveState; pl: PlayerState; pl
 
   return (
     <div className="mx-auto max-w-lg space-y-4">
+      <BackBar />
       {/* Encabezado */}
       <header className="flex items-center justify-between gap-3 pt-1">
         <div className="min-w-0">

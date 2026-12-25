@@ -4,13 +4,14 @@ import { useOnlinePlayers } from '../hooks/usePresence'
 import { AdminError, adminApi, loadAdminSession, saveAdminSession, type AdminSession } from '../lib/adminApi'
 import { TOTAL_NUMBERS, formatBall } from '../lib/bingo'
 import { friendlyError } from '../lib/supabase'
-import { go } from '../lib/router'
 import { Tombola, type TombolaPhase } from '../components/Tombola'
 import { NumberBoard } from '../components/NumberBoard'
 import { Ball } from '../components/Ball'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ConnectionBadge, GameStatusPill, OfflineBanner, Spinner } from '../components/StatusBits'
 import { BowIcon, Pacifier, Teddy } from '../components/Decorations'
+import { BackBar } from '../components/BackBar'
+import { QrImage, QrOverlay } from '../components/QrCode'
 
 export function AdminScreen() {
   const [session, setSession] = useState<AdminSession | null>(loadAdminSession)
@@ -68,8 +69,8 @@ function AdminLogin({ onLogin, notice }: { onLogin: (s: AdminSession) => void; n
   }
 
   return (
-    <div className="mx-auto mt-6 max-w-md sm:mt-14">
-      <button onClick={() => go('home')} className="mb-4 text-sm font-bold text-rose-500 hover:underline">← Volver</button>
+    <div className="mx-auto max-w-md">
+      <BackBar />
       <form onSubmit={submit} className="card-surface animate-fade-up p-7 text-center">
         <Pacifier size={64} className="mx-auto" />
         <h1 className="mt-2 font-display text-3xl font-bold">Panel del administrador</h1>
@@ -220,6 +221,13 @@ function AdminPanel({ token, onLogout }: { token: string; onLogout: (msg?: strin
 
   return (
     <div className="mx-auto max-w-7xl space-y-4">
+      <BackBar
+        right={
+          <button className="rounded-full border-2 border-gold-300 bg-white px-4 py-2.5 text-sm font-extrabold text-gold-600 shadow-sm active:scale-95" onClick={() => onLogout()}>
+            Cerrar sesión
+          </button>
+        }
+      />
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <Teddy size={52} />
@@ -233,7 +241,6 @@ function AdminPanel({ token, onLogout }: { token: string; onLogout: (msg?: strin
         <div className="flex items-center gap-2">
           <GameStatusPill status={status} />
           <ConnectionBadge connection={connection} />
-          <button className="text-sm font-bold text-rose-500 hover:underline" onClick={() => onLogout()}>Salir</button>
         </div>
       </header>
 
@@ -385,6 +392,7 @@ function Stat({ label, value, accent }: { label: string; value: number | string;
 
 function ShareCard({ url }: { url: string }) {
   const [copied, setCopied] = useState(false)
+  const [showQr, setShowQr] = useState(false)
   const message = `🎀 ¡Bingo Baby Shower! 🎀\nEntra aquí, toca «Soy jugador» y escribe tu nombre para recibir tu cartón:\n${url}`
   const copy = async () => {
     try {
@@ -396,13 +404,16 @@ function ShareCard({ url }: { url: string }) {
   return (
     <div className="card-surface p-4">
       <h2 className="font-display text-lg font-bold">Enlace para invitados</h2>
-      <p className="mt-1 break-all rounded-xl bg-beige-100 px-3 py-2 font-mono text-xs">{url}</p>
+      <div className="mt-3 flex justify-center"><QrImage url={url} size={180} /></div>
+      <button className="btn-primary mt-3 w-full px-3 py-3 text-sm" onClick={() => setShowQr(true)}>Mostrar QR en grande</button>
+      <p className="mt-3 break-all rounded-xl bg-beige-100 px-3 py-2 font-mono text-xs">{url}</p>
       <div className="mt-3 flex gap-2">
         <button className="btn-soft flex-1 px-3 py-2 text-sm" onClick={copy}>{copied ? '¡Copiado!' : 'Copiar'}</button>
         <a className="btn flex-1 bg-[#25D366] px-3 py-2 text-sm text-white" href={`https://wa.me/?text=${encodeURIComponent(message)}`} target="_blank" rel="noreferrer">
           WhatsApp
         </a>
       </div>
+      {showQr && <QrOverlay url={url} onClose={() => setShowQr(false)} />}
     </div>
   )
 }
