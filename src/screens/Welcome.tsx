@@ -1,5 +1,6 @@
 import { go } from '../lib/router'
 import { Bottle, BowIcon, Duck, Heart, Pacifier, Star, Teddy } from '../components/Decorations'
+import { InstallPrompt } from '../components/InstallPrompt'
 
 export function Welcome() {
   return (
@@ -49,6 +50,8 @@ export function Welcome() {
           </span>
         </button>
       </div>
+
+      <InstallPrompt />
     </div>
   )
 }

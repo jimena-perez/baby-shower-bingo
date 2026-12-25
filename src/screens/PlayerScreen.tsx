@@ -11,6 +11,7 @@ import { NumberBoard } from '../components/NumberBoard'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { ConnectionBadge, GameStatusPill, OfflineBanner, Spinner } from '../components/StatusBits'
 import { BowIcon, Duck, Heart, Teddy } from '../components/Decorations'
+import { InstallPrompt } from '../components/InstallPrompt'
 
 export function PlayerScreen() {
   const live = useLiveGame()
@@ -264,6 +265,7 @@ function PlayerGame({ live, pl, player }: { live: LiveState; pl: PlayerState; pl
       </section>
 
       <RecoveryInfo />
+      <InstallPrompt />
 
       {flash != null && <NewNumberToast n={flash} />}
 
