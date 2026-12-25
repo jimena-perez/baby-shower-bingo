@@ -57,7 +57,8 @@ Crea un repositorio **privado** en <https://github.com/new> y sube esta carpeta 
 1. Abre el enlace en tu celular y en otro teléfono.
 2. En uno, toca **Soy administrador** y entra con tu contraseña. Presiona **Iniciar partida** y **Sacar número**.
 3. En el otro, toca **Soy jugador**, escribe un nombre y mira cómo llega el número.
-4. Al terminar las pruebas, presiona **Nueva partida** para dejar todo limpio para los invitados.
+4. Al terminar las pruebas, presiona **Empezar con cartones nuevos** para dejar la lista de jugadores vacía para los invitados.
+5. Durante el evento, **Reiniciar partida** (siempre visible en el panel) borra los números y las marcas y deja a cada jugador con su mismo cartón, sin registrarse otra vez. Sirve para jugar varias rondas.
 
 > Supabase pausa los proyectos gratuitos que pasan 7 días sin uso. Abre el bingo uno o dos días antes del baby shower para asegurarte de que está activo.
 

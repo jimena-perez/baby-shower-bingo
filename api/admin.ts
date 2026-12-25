@@ -32,18 +32,14 @@ function config() {
  * supabase/schema.sql usando la conexión directa que la integración de
  * Supabase en Vercel agrega (POSTGRES_URL). Así no hace falta abrir el SQL Editor.
  */
-async function ensureSchema(db: SupabaseClient): Promise<'ready' | 'created' | 'missing_no_db_url'> {
-  const { error } = await db.from('games').select('id').limit(1)
-  if (!error) return 'ready'
-  const missing = /does not exist|schema cache|PGRST205|42P01/i.test(`${error.code ?? ''} ${error.message}`)
-  if (!missing) throw new Error(error.message)
+function dbUrl(): string | undefined {
+  return env('POSTGRES_URL') ?? env('POSTGRES_URL_NON_POOLING') ?? env('DATABASE_URL')
+}
 
-  const dbUrl = env('POSTGRES_URL') ?? env('POSTGRES_URL_NON_POOLING') ?? env('DATABASE_URL')
-  if (!dbUrl) return 'missing_no_db_url'
-
-  const sql = readFileSync(join(process.cwd(), 'supabase', 'schema.sql'), 'utf8')
+async function runSqlFile(url: string, file: string) {
+  const sql = readFileSync(join(process.cwd(), 'supabase', file), 'utf8')
   // Supabase usa su propio certificado; la conexión va cifrada igual.
-  const clean = dbUrl.replace(/([?&])sslmode=[^&]*&?/, '$1').replace(/[?&]$/, '')
+  const clean = url.replace(/([?&])sslmode=[^&]*&?/, '$1').replace(/[?&]$/, '')
   const isLocal = /@(localhost|127\.0\.0\.1)[:/]/.test(clean)
   const client = new pg.Client({ connectionString: clean, ssl: isLocal ? false : { rejectUnauthorized: false } })
   await client.connect()
@@ -52,6 +48,26 @@ async function ensureSchema(db: SupabaseClient): Promise<'ready' | 'created' | '
   } finally {
     await client.end()
   }
+}
+
+/** Aplica supabase/upgrade.sql (funciones nuevas) a una base que ya existía. */
+async function applyUpgrade(): Promise<boolean> {
+  const url = dbUrl()
+  if (!url) return false
+  await runSqlFile(url, 'upgrade.sql')
+  return true
+}
+
+async function ensureSchema(db: SupabaseClient): Promise<'ready' | 'created' | 'missing_no_db_url'> {
+  const { error } = await db.from('games').select('id').limit(1)
+  if (!error) return 'ready'
+  const missing = /does not exist|schema cache|PGRST205|42P01/i.test(`${error.code ?? ''} ${error.message}`)
+  if (!missing) throw new Error(error.message)
+
+  const url = dbUrl()
+  if (!url) return 'missing_no_db_url'
+
+  await runSqlFile(url, 'schema.sql')
   // Espera a que la API de Supabase vea las tablas nuevas.
   for (let i = 0; i < 20; i++) {
     const check = await db.from('games').select('id').limit(1)
@@ -152,6 +168,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       console.error('[admin] setup error:', err)
       setup = 'error'
     }
+    if (setup === 'ready' || setup === 'created') {
+      try {
+        await applyUpgrade()
+      } catch (err) {
+        console.error('[admin] upgrade error:', err)
+      }
+    }
     return res.status(200).json({ ...makeToken(key), setup })
   }
 
@@ -181,6 +204,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     case 'new_game': {
       const name = typeof body?.name === 'string' ? body.name.slice(0, 80) : ''
       const { data, error } = await rpc(db, 'admin_new_game', { p_name: name })
+      return error ? rpcError(res, error) : res.status(200).json(data)
+    }
+    case 'restart': {
+      let { data, error } = await rpc(db, 'admin_restart_game')
+      if (error && /admin_restart_game|PGRST202|could not find the function/i.test(error)) {
+        // La base es de antes de esta función: se agrega sola y se reintenta.
+        try {
+          if (await applyUpgrade()) {
+            for (let i = 0; i < 10; i++) {
+              await new Promise((r) => setTimeout(r, 600))
+              ;({ data, error } = await rpc(db, 'admin_restart_game'))
+              if (!error || !/admin_restart_game|PGRST202|could not find the function/i.test(error)) break
+            }
+          }
+        } catch (err) {
+          console.error('[admin] upgrade error:', err)
+        }
+      }
       return error ? rpcError(res, error) : res.status(200).json(data)
     }
     default:

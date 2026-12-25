@@ -58,4 +58,5 @@ export const adminApi = {
   draw: (token: string) => call<{ number: number; seq: number; game_id: string }>({ action: 'draw' }, token),
   setStatus: (token: string, status: 'in_progress' | 'paused' | 'finished') => call<Game>({ action: 'status', status }, token),
   newGame: (token: string, name: string) => call<Game>({ action: 'new_game', name }, token),
+  restart: (token: string) => call<Game>({ action: 'restart' }, token),
 }

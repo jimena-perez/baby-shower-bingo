@@ -102,7 +102,7 @@ function AdminPanel({ token, onLogout }: { token: string; onLogout: (msg?: strin
   const [current, setCurrent] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
-  const [dialog, setDialog] = useState<null | 'finish' | 'new'>(null)
+  const [dialog, setDialog] = useState<null | 'finish' | 'new' | 'restart'>(null)
   const [newName, setNewName] = useState('Bingo Baby Shower')
 
   const numbers = draws.map((d) => d.number)
@@ -213,6 +213,22 @@ function AdminPanel({ token, onLogout }: { token: string; onLogout: (msg?: strin
     }
   }
 
+  const restart = async () => {
+    setBusy(true)
+    try {
+      await adminApi.restart(token)
+      setCurrent(null)
+      setPhase('idle')
+      await live.refresh()
+      setToast('¡Partida reiniciada! Ya puedes sacar números.')
+    } catch (err) {
+      handleError(err)
+    } finally {
+      setBusy(false)
+      setDialog(null)
+    }
+  }
+
   if (live.loading) return <Spinner label="Abriendo el panel…" />
 
   const status = game?.status ?? 'waiting'
@@ -307,7 +323,18 @@ function AdminPanel({ token, onLogout }: { token: string; onLogout: (msg?: strin
             {status !== 'finished' && (
               <button className="btn-danger" onClick={() => setDialog('finish')} disabled={busy}>■ FINALIZAR PARTIDA</button>
             )}
-            <button className="btn-soft" onClick={() => setDialog('new')} disabled={busy}>✚ NUEVA PARTIDA</button>
+          </div>
+
+          <div className="mt-4 w-full max-w-md border-t-2 border-dashed border-blush-200 pt-4">
+            <button className="btn-primary w-full py-4 text-lg" onClick={() => setDialog('restart')} disabled={busy}>
+              ↻ REINICIAR PARTIDA
+            </button>
+            <p className="mt-2 text-center text-xs font-semibold text-cocoa-soft">
+              Borra los números y las marcas. Todos siguen con su mismo cartón.
+            </p>
+            <button className="mt-3 w-full text-center text-sm font-bold text-rose-600 underline underline-offset-4" onClick={() => setDialog('new')} disabled={busy}>
+              Empezar con cartones nuevos
+            </button>
           </div>
         </section>
 
@@ -360,14 +387,25 @@ function AdminPanel({ token, onLogout }: { token: string; onLogout: (msg?: strin
       </ConfirmDialog>
 
       <ConfirmDialog
+        open={dialog === 'restart'}
+        title="¿Reiniciar la partida?"
+        confirmLabel="Sí, reiniciar"
+        busy={busy}
+        onCancel={() => setDialog(null)}
+        onConfirm={restart}
+      >
+        Se borran los números que salieron y las marcas de todos. Cada jugador conserva su nombre y su mismo cartón, sin registrarse otra vez. La tómbola queda lista para sacar números.
+      </ConfirmDialog>
+
+      <ConfirmDialog
         open={dialog === 'new'}
-        title="¿Empezar una nueva partida?"
+        title="¿Empezar con cartones nuevos?"
         confirmLabel="Sí, nueva partida"
         busy={busy}
         onCancel={() => setDialog(null)}
         onConfirm={newGame}
       >
-        <p>La partida actual se cierra y todos reciben un cartón nuevo al volver a entrar con su nombre.</p>
+        <p>La partida actual se cierra y la lista de jugadores queda vacía. Cada invitado vuelve a entrar con su nombre y recibe un cartón nuevo.</p>
         <label className="mt-4 block text-left text-sm font-bold text-cocoa">
           Nombre de la nueva partida
           <input className="field mt-1 py-3 text-base" value={newName} onChange={(e) => setNewName(e.target.value)} maxLength={80} />
